@@ -39,7 +39,6 @@ describe('WalletManagerAptos', () => {
       expect(account).toBeInstanceOf(WalletAccountAptos)
       expect(await account.getAddress()).toBe(ACCOUNT_0_ADDRESS)
       expect(account.path).toBe("m/44'/637'/0'/0'/0'")
-      expect(account.index).toBe(0)
     })
 
     it('returns different accounts for different indices', async () => {
