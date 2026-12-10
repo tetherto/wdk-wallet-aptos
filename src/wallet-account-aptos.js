@@ -200,17 +200,6 @@ export default class WalletAccountAptos extends WalletAccountReadOnlyAptos {
   }
 
   /**
-   * The derivation path's index of this account.
-   *
-   * @type {number}
-   */
-  get index () {
-    const segments = this._path.split('/')
-
-    return +segments[3].replace("'", '')
-  }
-
-  /**
    * The derivation path of this account.
    *
    * @type {string}

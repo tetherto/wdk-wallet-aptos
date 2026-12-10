@@ -36,7 +36,6 @@ describe('WalletAccountAptos', () => {
   describe('derivation', () => {
     function assertAccount (sut) {
       expect(sut.path).toBe("m/44'/637'/0'/0'/0'")
-      expect(sut.index).toBe(0)
       expect(bytesToHex(sut.keyPair.publicKey)).toBe(PUBLIC_KEY)
       expect(bytesToHex(sut.keyPair.privateKey)).toBe(PRIVATE_KEY)
     }

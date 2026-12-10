@@ -22,12 +22,6 @@ export default class WalletAccountAptos extends WalletAccountReadOnlyAptos imple
      */
     private _privateKey;
     /**
-     * The derivation path's index of this account.
-     *
-     * @type {number}
-     */
-    get index(): number;
-    /**
      * The derivation path of this account.
      *
      * @type {string}
