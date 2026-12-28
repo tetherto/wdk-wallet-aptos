@@ -21,9 +21,6 @@ import HDKey from 'micro-key-producer/slip10.js'
 
 import * as bip39 from 'bip39'
 
-// eslint-disable-next-line camelcase
-import { sodium_memzero } from 'sodium-universal'
-
 import { MaximumFeeExceededError } from '@tetherto/wdk-wallet'
 
 import WalletAccountReadOnlyAptos, { deriveAddress } from './wallet-account-read-only-aptos.js'
@@ -112,7 +109,7 @@ function assertFullHardenedPath (path) {
  */
 function wipe (bytes) {
   if (bytes) {
-    sodium_memzero(bytes)
+    bytes.fill(0)
   }
 }
 
@@ -315,7 +312,7 @@ export default class WalletAccountAptos extends WalletAccountReadOnlyAptos {
    */
   dispose () {
     if (this._privateKey) {
-      sodium_memzero(this._privateKey)
+      this._privateKey.fill(0)
     }
 
     this._privateKey = undefined
