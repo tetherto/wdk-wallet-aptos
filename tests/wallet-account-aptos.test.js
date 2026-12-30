@@ -4,6 +4,8 @@ import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals
 
 import { hexToBytes } from '@noble/hashes/utils'
 
+import HDKey from 'micro-key-producer/slip10.js'
+
 import { MaximumFeeExceededError } from '@tetherto/wdk-wallet'
 
 import WalletAccountAptos from '../src/wallet-account-aptos.js'
@@ -76,6 +78,54 @@ describe('WalletAccountAptos', () => {
       new WalletAccountAptos(seed, "0'/0'/0'") // eslint-disable-line no-new
 
       expect(seed).toEqual(copy)
+    })
+
+    describe('key material', () => {
+      const ZERO = new Uint8Array(32)
+
+      let fromMasterSeed, deriveChild
+
+      beforeEach(() => {
+        fromMasterSeed = jest.spyOn(HDKey, 'fromMasterSeed')
+        deriveChild = jest.spyOn(HDKey.prototype, 'deriveChild')
+      })
+
+      function getNodes () {
+        return [...fromMasterSeed.mock.results, ...deriveChild.mock.results].map(({ value }) => value)
+      }
+
+      it('wipes the seed copy and every node except the account key', () => {
+        const { keyPair } = new WalletAccountAptos(SEED_PHRASE, "0'/0'/0'")
+
+        const nodes = getNodes()
+        const leaf = nodes.at(-1)
+
+        expect(nodes).toHaveLength(6)
+        for (const node of nodes.slice(0, -1)) {
+          expect(node.privateKey).toEqual(ZERO)
+          expect(node.chainCode).toEqual(ZERO)
+        }
+
+        expect(bytesToHex(leaf.privateKey)).toBe(PRIVATE_KEY)
+        expect(keyPair.privateKey).toBe(leaf.privateKey)
+        expect(leaf.chainCode).toEqual(ZERO)
+
+        expect(fromMasterSeed.mock.calls[0][0].every(byte => byte === 0)).toBe(true)
+      })
+
+      it('wipes the seed copy and every node when a derivation step throws', () => {
+        expect(() => new WalletAccountAptos(SEED_PHRASE, "0'/2147483648'/0'")).toThrow('Invalid index')
+
+        const nodes = getNodes()
+
+        expect(nodes).toHaveLength(4)
+        for (const node of nodes) {
+          expect(node.privateKey).toEqual(ZERO)
+          expect(node.chainCode).toEqual(ZERO)
+        }
+
+        expect(fromMasterSeed.mock.calls[0][0].every(byte => byte === 0)).toBe(true)
+      })
     })
   })
 

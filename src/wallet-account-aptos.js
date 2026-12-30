@@ -117,6 +117,31 @@ function wipe (bytes) {
 }
 
 /**
+ * Derives an HD node along the given path, wiping every node it leaves behind, including the
+ * starting one, also when a step throws.
+ *
+ * @param {HDKey} node - The master node.
+ * @param {string} path - The absolute derivation path (e.g. "m/44'/637'/0'/0'/0'").
+ * @returns {HDKey} The HD node at the end of the path.
+ */
+function deriveAndScrub (node, path) {
+  for (const segment of path.split('/').slice(1)) {
+    let child
+
+    try {
+      child = node.derive(`m/${segment}`, true)
+    } finally {
+      wipe(node.privateKey)
+      wipe(node.chainCode)
+    }
+
+    node = child
+  }
+
+  return node
+}
+
+/**
  * Normalizes a BIP 0032 derivation path.
  *
  * @internal
@@ -161,21 +186,21 @@ export default class WalletAccountAptos extends WalletAccountReadOnlyAptos {
       ownedSeed = Uint8Array.from(seed)
     }
 
-    const normalizedPath = normalizeDerivationPath(path)
+    let fullPath, node
 
-    const fullPath = `${APTOS_DERIVATION_PATH_PREFIX}/${normalizedPath}`
+    try {
+      fullPath = `${APTOS_DERIVATION_PATH_PREFIX}/${normalizeDerivationPath(path)}`
+      node = deriveAndScrub(HDKey.fromMasterSeed(ownedSeed), fullPath)
+    } finally {
+      wipe(ownedSeed)
+    }
 
-    const hdKey = HDKey.fromMasterSeed(ownedSeed)
-    const { privateKey } = hdKey.derive(fullPath, true)
+    // Only the account key is kept, and it's wiped on dispose().
+    wipe(node.chainCode)
+
+    const { privateKey } = node
     const publicKey = ed25519.getPublicKey(privateKey)
     const address = deriveAddress(publicKey)
-
-    // Scrub the intermediate key material: the master node's private key and
-    // chain code, and our copy of the seed. The retained account key
-    // (`privateKey`) is a distinct buffer, wiped on dispose().
-    wipe(hdKey.privateKey)
-    wipe(hdKey.chainCode)
-    wipe(ownedSeed)
 
     super(address, config, publicKey)
 
